@@ -81,23 +81,23 @@ def render_presentation(slides_data: list[dict], output_path: str, theme_name: s
     return output_path
 
 
-def generate_from_document(document: str, output_path: str, model: str = "mistral-large-latest", theme: str = None) -> str:
+def generate_from_document(document: str, output_path: str, model: str = None, theme: str = None, provider: str = None) -> str:
     """Generate a presentation from a document."""
     print("Analyzing document with AI...")
-    slides_data = generate_slides_structure(document, model)
+    slides_data = generate_slides_structure(document, model=model, provider=provider)
     return render_presentation(slides_data, output_path, theme)
 
 
-def generate_from_topic(topic: str, output_path: str, theme: str = None) -> str:
+def generate_from_topic(topic: str, output_path: str, theme: str = None, provider: str = None) -> str:
     """Generate a presentation from a topic using web search and reasoning."""
     print(f"Researching: {topic}")
     research = research_topic(topic)
 
-    print("Planning presentation structure with Magistral...")
-    reasoning = reason_presentation_structure(topic, research)
+    print("Planning presentation structure...")
+    reasoning = reason_presentation_structure(topic, research, provider=provider)
 
     print("Generating slides...")
-    slides_data = generate_slides_from_reasoning(topic, reasoning)
+    slides_data = generate_slides_from_reasoning(topic, reasoning, provider=provider)
 
     return render_presentation(slides_data, output_path, theme)
 
@@ -117,7 +117,8 @@ def main():
     parser.add_argument("--topic", help="Generate from topic using web search + reasoning")
     parser.add_argument("--theme", help="Theme to use (modern_dark, ocean_gradient, minimal_light, sunset_warm)")
     parser.add_argument("--list-themes", action="store_true", help="List available themes")
-    parser.add_argument("--model", help="Mistral model for document mode", default="mistral-large-latest")
+    parser.add_argument("--model", help="Model to use for document mode")
+    parser.add_argument("--provider", help="LLM provider (mistral, sarvam)", default=None)
 
     args = parser.parse_args()
 
@@ -126,14 +127,14 @@ def main():
         sys.exit(0)
 
     if args.topic:
-        generate_from_topic(args.topic, args.output, args.theme)
+        generate_from_topic(args.topic, args.output, args.theme, provider=args.provider)
     elif args.input:
         input_path = Path(args.input)
         if not input_path.exists():
             print(f"Error: {args.input} not found")
             sys.exit(1)
         document = input_path.read_text()
-        generate_from_document(document, args.output, args.model, args.theme)
+        generate_from_document(document, args.output, args.model, args.theme, provider=args.provider)
     else:
         parser.print_help()
         sys.exit(1)

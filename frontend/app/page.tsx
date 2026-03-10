@@ -8,11 +8,13 @@ import ThemePreview from "@/components/ThemePreview";
 import {
   Slide,
   Theme,
+  Provider,
   generateOutlineFromTopic,
   generateOutlineFromDocs,
   generatePptx,
   generatePdf,
   getThemes,
+  getProviders,
 } from "@/lib/api";
 
 type Step = "input" | "review" | "generating";
@@ -29,11 +31,20 @@ export default function Home() {
   const [loadingMode, setLoadingMode] = useState<LoadingMode>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [selectedProvider, setSelectedProvider] = useState("mistral");
 
   useEffect(() => {
     getThemes()
       .then(setThemes)
       .catch((err) => console.error("Failed to load themes:", err));
+    getProviders()
+      .then((p) => {
+        setProviders(p);
+        const available = p.find((prov) => prov.available);
+        if (available) setSelectedProvider(available.id);
+      })
+      .catch((err) => console.error("Failed to load providers:", err));
   }, []);
 
   const handleSubmitTopic = async (topic: string) => {
@@ -41,7 +52,7 @@ export default function Home() {
     setLoadingMode("topic");
     setError(null);
     try {
-      const generatedSlides = await generateOutlineFromTopic(topic);
+      const generatedSlides = await generateOutlineFromTopic(topic, selectedProvider);
       setSlides(generatedSlides);
       setStep("review");
     } catch (err) {
@@ -58,7 +69,7 @@ export default function Home() {
     setLoadingMode("document");
     setError(null);
     try {
-      const generatedSlides = await generateOutlineFromDocs(files);
+      const generatedSlides = await generateOutlineFromDocs(files, selectedProvider);
       setSlides(generatedSlides);
       setStep("review");
     } catch (err) {
@@ -117,8 +128,8 @@ export default function Home() {
         {step === "review" && (
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
-              <img src="/mistral_logo.png" alt="Mistral" className="w-8 h-8" />
-              <h1 className="text-2xl font-bold text-gray-900">Mistral Slides</h1>
+              <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-pink-500 rounded-lg flex items-center justify-center text-white text-sm font-bold">S</div>
+              <h1 className="text-2xl font-bold text-gray-900">SlidesForAll</h1>
             </div>
             <button
               onClick={handleStartOver}
@@ -141,6 +152,9 @@ export default function Home() {
             onSubmitFiles={handleSubmitFiles}
             isLoading={isLoading}
             loadingMode={loadingMode}
+            providers={providers}
+            selectedProvider={selectedProvider}
+            onSelectProvider={setSelectedProvider}
           />
         )}
 

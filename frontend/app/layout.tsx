@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mistral Slides",
-  description: "AI-powered presentation generator by Mistral AI",
+  title: "SlidesForAll",
+  description: "AI-powered presentation generator with multi-provider support",
 };
 
 export default function RootLayout({

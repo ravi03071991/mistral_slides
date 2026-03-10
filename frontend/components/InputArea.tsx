@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { Provider } from "@/lib/api";
 
 type LoadingMode = "topic" | "document" | null;
 
@@ -9,31 +10,36 @@ interface InputAreaProps {
   onSubmitFiles: (files: File[]) => void;
   isLoading: boolean;
   loadingMode?: LoadingMode;
+  providers: Provider[];
+  selectedProvider: string;
+  onSelectProvider: (provider: string) => void;
 }
 
 const TOPIC_STEPS = [
   { label: "Searching the web for information...", icon: "🔍" },
   { label: "Analyzing research results...", icon: "📊" },
-  { label: "Planning presentation structure with Magistral...", icon: "🧠" },
+  { label: "Planning presentation structure...", icon: "🧠" },
   { label: "Generating slide content...", icon: "✨", hasSubSteps: true },
 ];
 
 const DOCUMENT_STEPS = [
-  { label: "Reading documents with Mistral OCR...", icon: "📄" },
+  { label: "Extracting text from documents...", icon: "📄" },
   { label: "Analyzing content structure...", icon: "📊" },
   { label: "Generating slide content...", icon: "✨", hasSubSteps: true },
 ];
 
 const ESTIMATED_SLIDES = 12;
 
-// Mistral Logo Component
-function MistralLogo() {
+// App Logo Component
+function AppLogo() {
   return (
-    <img src="/mistral_logo.png" alt="Mistral" className="w-16 h-16" />
+    <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-pink-500 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-lg">
+      S
+    </div>
   );
 }
 
-export default function InputArea({ onSubmitTopic, onSubmitFiles, isLoading, loadingMode }: InputAreaProps) {
+export default function InputArea({ onSubmitTopic, onSubmitFiles, isLoading, loadingMode, providers, selectedProvider, onSelectProvider }: InputAreaProps) {
   const [topic, setTopic] = useState("");
   const [currentStep, setCurrentStep] = useState(0);
   const [currentSlide, setCurrentSlide] = useState(1);
@@ -123,10 +129,10 @@ export default function InputArea({ onSubmitTopic, onSubmitFiles, isLoading, loa
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh]">
-      {/* Mistral Logo and Title */}
+      {/* Logo and Title */}
       <div className="mb-8 flex flex-col items-center">
-        <MistralLogo />
-        <h1 className="mt-4 text-2xl font-bold text-gray-900">Mistral Slides</h1>
+        <AppLogo />
+        <h1 className="mt-4 text-2xl font-bold text-gray-900">SlidesForAll</h1>
         <p className="mt-2 text-sm text-gray-500">Create presentations from documents or prompts</p>
       </div>
 
@@ -152,10 +158,19 @@ export default function InputArea({ onSubmitTopic, onSubmitFiles, isLoading, loa
             {/* Action Bar */}
             <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100">
               <div className="flex items-center gap-2">
-                {/* Mistral Badge */}
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-100 rounded-lg">
-                  <img src="/mistral_logo.png" alt="Mistral" className="w-5 h-5" />
-                </div>
+                {/* Provider Selector */}
+                <select
+                  value={selectedProvider}
+                  onChange={(e) => onSelectProvider(e.target.value)}
+                  disabled={isLoading}
+                  className="text-sm bg-gray-100 border-0 rounded-lg px-2.5 py-1.5 text-gray-700 focus:ring-2 focus:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {providers.map((p) => (
+                    <option key={p.id} value={p.id} disabled={!p.available}>
+                      {p.name}{!p.available ? " (no key)" : ""}
+                    </option>
+                  ))}
+                </select>
 
                 {/* Divider */}
                 <div className="w-px h-6 bg-gray-200" />

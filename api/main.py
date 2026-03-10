@@ -24,8 +24,9 @@ from research import research_topic, reason_presentation_structure
 from generator import render_presentation
 from themes import THEMES
 from ocr import extract_text_from_files
+from llm_wrapper import get_available_providers
 
-app = FastAPI(title="Mistral Slides API")
+app = FastAPI(title="SlidesForAll API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,6 +39,7 @@ app.add_middleware(
 
 class TopicRequest(BaseModel):
     topic: str
+    provider: str | None = None
 
 
 class Slide(BaseModel):
@@ -56,6 +58,10 @@ class Slide(BaseModel):
 class GenerateRequest(BaseModel):
     slides: list[dict]
     theme: str = "modern_dark"
+
+
+class DocOutlineRequest(BaseModel):
+    provider: str | None = None
 
 
 @app.get("/")
@@ -78,18 +84,25 @@ def get_themes():
     return {"themes": theme_list}
 
 
+@app.get("/api/providers")
+def get_providers():
+    """Return available LLM providers and their configuration status."""
+    return {"providers": get_available_providers()}
+
+
 @app.post("/api/generate-outline")
 async def generate_outline(request: TopicRequest):
     """Generate slide outline from a topic using web search + reasoning."""
     try:
+        # Web search always uses Mistral (provider-specific feature)
         print(f"Researching topic: {request.topic}")
         research = research_topic(request.topic)
 
         print("Planning presentation structure...")
-        reasoning = reason_presentation_structure(request.topic, research)
+        reasoning = reason_presentation_structure(request.topic, research, provider=request.provider)
 
         print("Generating slides...")
-        slides = generate_slides_from_reasoning(request.topic, reasoning)
+        slides = generate_slides_from_reasoning(request.topic, reasoning, provider=request.provider)
 
         return {"slides": slides, "status": "success"}
     except Exception as e:
@@ -97,14 +110,14 @@ async def generate_outline(request: TopicRequest):
 
 
 @app.post("/api/generate-outline-from-doc")
-async def generate_outline_from_doc(file: UploadFile = File(...)):
+async def generate_outline_from_doc(file: UploadFile = File(...), provider: str | None = None):
     """Generate slide outline from an uploaded document."""
     try:
         content = await file.read()
         document = content.decode("utf-8")
 
         print("Analyzing document...")
-        slides = generate_slides_structure(document)
+        slides = generate_slides_structure(document, provider=provider)
 
         return {"slides": slides, "status": "success"}
     except Exception as e:
@@ -112,7 +125,7 @@ async def generate_outline_from_doc(file: UploadFile = File(...)):
 
 
 @app.post("/api/generate-outline-from-docs")
-async def generate_outline_from_docs(files: List[UploadFile] = File(...)):
+async def generate_outline_from_docs(files: List[UploadFile] = File(...), provider: str | None = None):
     """Generate slide outline from multiple uploaded documents using OCR."""
     try:
         file_data = []
@@ -121,10 +134,10 @@ async def generate_outline_from_docs(files: List[UploadFile] = File(...)):
             file_data.append((content, file.filename or "unknown"))
 
         print(f"Processing {len(files)} documents with OCR...")
-        combined_text = extract_text_from_files(file_data)
+        combined_text = extract_text_from_files(file_data, provider=provider)
 
         print("Generating slides from combined content...")
-        slides = generate_slides_structure(combined_text)
+        slides = generate_slides_structure(combined_text, provider=provider)
 
         return {"slides": slides, "status": "success"}
     except Exception as e:

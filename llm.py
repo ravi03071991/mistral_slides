@@ -1,6 +1,5 @@
-import os
 import json
-from mistralai import Mistral
+from llm_wrapper import get_client
 
 SYSTEM_PROMPT = """You are a presentation designer. Given a design document, create a structured presentation.
 
@@ -37,21 +36,18 @@ EXAMPLE_OUTPUT = """[
 ]"""
 
 
-def generate_slides_structure(document: str, model: str = "mistral-large-latest") -> list[dict]:
-    """Use Mistral to generate slide structure from a document."""
-    client = Mistral(api_key=os.environ.get("MISTRAL_API_KEY"))
+def generate_slides_structure(document: str, model: str = None, provider: str = None) -> list[dict]:
+    """Use LLM to generate slide structure from a document."""
+    client = get_client(provider)
+    model = model or client.get_default_model()
 
-    response = client.chat.complete(
-        model=model,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Here's an example output format:\n{EXAMPLE_OUTPUT}"},
-            {"role": "user", "content": f"Now create slides for this document:\n\n{document}"},
-        ],
-        response_format={"type": "json_object"},
-    )
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"Here's an example output format:\n{EXAMPLE_OUTPUT}"},
+        {"role": "user", "content": f"Now create slides for this document:\n\n{document}"},
+    ]
 
-    content = response.choices[0].message.content
+    content = client.chat_complete_json(messages, model=model)
     result = json.loads(content)
 
     # Handle if LLM wraps in an object
@@ -60,30 +56,27 @@ def generate_slides_structure(document: str, model: str = "mistral-large-latest"
     return result
 
 
-def generate_slides_from_reasoning(topic: str, reasoning: str, model: str = "mistral-large-latest") -> list[dict]:
-    """Generate slide structure from Magistral's reasoning output."""
-    client = Mistral(api_key=os.environ.get("MISTRAL_API_KEY"))
+def generate_slides_from_reasoning(topic: str, reasoning: str, model: str = None, provider: str = None) -> list[dict]:
+    """Generate slide structure from reasoning output."""
+    client = get_client(provider)
+    model = model or client.get_default_model()
 
-    response = client.chat.complete(
-        model=model,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Here's an example output format:\n{EXAMPLE_OUTPUT}"},
-            {
-                "role": "user",
-                "content": f"""Create slides for a presentation about: {topic}
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"Here's an example output format:\n{EXAMPLE_OUTPUT}"},
+        {
+            "role": "user",
+            "content": f"""Create slides for a presentation about: {topic}
 
 Here is the structured outline and reasoning for how to organize this presentation:
 
 {reasoning}
 
 Follow the suggested structure and layouts from the reasoning above. Output the JSON array of slides.""",
-            },
-        ],
-        response_format={"type": "json_object"},
-    )
+        },
+    ]
 
-    content = response.choices[0].message.content
+    content = client.chat_complete_json(messages, model=model)
     result = json.loads(content)
 
     if isinstance(result, dict) and "slides" in result:

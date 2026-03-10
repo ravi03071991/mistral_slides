@@ -21,11 +21,19 @@ export interface Theme {
   gradient: boolean;
 }
 
-export async function generateOutlineFromTopic(topic: string): Promise<Slide[]> {
+export interface Provider {
+  id: string;
+  name: string;
+  available: boolean;
+  models: string[];
+  default_model: string;
+}
+
+export async function generateOutlineFromTopic(topic: string, provider?: string): Promise<Slide[]> {
   const response = await fetch(`${API_BASE}/api/generate-outline`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ topic }),
+    body: JSON.stringify({ topic, provider }),
   });
 
   if (!response.ok) {
@@ -36,13 +44,18 @@ export async function generateOutlineFromTopic(topic: string): Promise<Slide[]> 
   return data.slides;
 }
 
-export async function generateOutlineFromDocs(files: File[]): Promise<Slide[]> {
+export async function generateOutlineFromDocs(files: File[], provider?: string): Promise<Slide[]> {
   const formData = new FormData();
   files.forEach((file) => {
     formData.append("files", file);
   });
 
-  const response = await fetch(`${API_BASE}/api/generate-outline-from-docs`, {
+  const url = new URL(`${API_BASE}/api/generate-outline-from-docs`);
+  if (provider) {
+    url.searchParams.set("provider", provider);
+  }
+
+  const response = await fetch(url.toString(), {
     method: "POST",
     body: formData,
   });
@@ -90,4 +103,13 @@ export async function getThemes(): Promise<Theme[]> {
   }
   const data = await response.json();
   return data.themes;
+}
+
+export async function getProviders(): Promise<Provider[]> {
+  const response = await fetch(`${API_BASE}/api/providers`);
+  if (!response.ok) {
+    throw new Error("Failed to fetch providers");
+  }
+  const data = await response.json();
+  return data.providers;
 }
